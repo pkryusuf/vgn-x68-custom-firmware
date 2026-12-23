@@ -14,7 +14,7 @@ class PatchFormatTests(unittest.TestCase):
  def test_patches_ship_no_large_vendor_runs(self):
   # Patches carry only changed bytes; every build stays far below the 236,916-byte image.
   import json
-  for name in ('lavender-quest-0.9.2','lavender-quest-0.9.1','lavender-quest-0.9.0','lavender-quest-0.8.0','lavender-quest-0.6.0','lavender-quest-0.5.1'):
+  for name in ('lavender-quest-0.11.0','lavender-quest-0.10.0','lavender-quest-0.9.2','lavender-quest-0.9.1','lavender-quest-0.9.0','lavender-quest-0.8.0','lavender-quest-0.6.0','lavender-quest-0.5.1'):
    patch=json.loads((fs.PATCHES/f'{name}.json').read_text())
    self.assertLess(sum(len(r[1])//2 for r in patch['runs']),fs.V0113_SIZE//3)
 

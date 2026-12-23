@@ -89,7 +89,7 @@ def build(stock,out):
  validate_v0113(stock);out.mkdir(parents=True,exist_ok=True)
  llvm=Path('C:/Program Files/LLVM/bin');source=ROOT/'firmware/native_screen.c'
  subprocess.run([str(llvm/'clang.exe'),'--target=riscv32-unknown-elf','-march=rv32imc','-mabi=ilp32','-Os','-ffreestanding','-fno-builtin','-fno-stack-protector','-msmall-data-limit=0','-mno-relax','-c',str(source),'-o',str(out/'screen.o')],check=True)
- subprocess.run([str(llvm/'ld.lld.exe'),'-m','elf32lriscv','--entry=render','--defsym=stock_ack=0x2001b8a0','--section-start=.text=0x20027664','--section-start=.rodata=0x20028664',str(out/'screen.o'),'-o',str(out/'screen.elf')],check=True)
+ subprocess.run([str(llvm/'ld.lld.exe'),'-m','elf32lriscv','--entry=render','--defsym=stock_ack=0x2001b8a0','--section-start=.text=0x20027664','--section-start=.rodata=0x20028a64',str(out/'screen.o'),'-o',str(out/'screen.elf')],check=True)
  subprocess.run([str(llvm/'llvm-objcopy.exe'),'-O','binary',str(out/'screen.elf'),str(out/'screen-code.bin')],check=True)
  dis=subprocess.run([str(llvm/'llvm-objdump.exe'),'-d',str(out/'screen.elf')],check=True,capture_output=True,text=True).stdout
  (out/'screen-disassembly.txt').write_text(dis,encoding='utf-8')
@@ -125,7 +125,7 @@ def build(stock,out):
  for sec in (0x42,0x43):
   rtc[2]=sec;dll.render();frames.append(decode(bytes((ctypes.c_ubyte*30720).in_dll(dll,'framebuffer'))).resize((640,384),Image.Resampling.NEAREST))
  frames[0].save(out/'native-preview.gif',save_all=True,append_images=frames[1:],duration=1000,loop=0)
- manifest={'name':'Lavender Quest','version':'0.10.0','built_at':datetime.now().astimezone().isoformat(),'kind':'native_display_renderer','payload_sha256':hashlib.sha256(patched).hexdigest(),'payload_crc':patched[-4:][::-1].hex().upper(),'renderer_sha256':hashlib.sha256(code).hexdigest(),'renderer_bytes':len(code),'hook_hex':redirect().hex(),'clock_bridge':f'{bridge:08X}','battery_bridge':f'{battery_bridge:08X}','battery_diagnostic':'Read-only cached ADC/GPIO/threshold snapshot, command 19 hex, 48 bytes','stock_sha256':hashlib.sha256(stock).hexdigest(),'preview_uses_mock_rtc':True,'charge_logic_changed':False,'custom_image_bank_used_by_default':False,'media_optional':True,'ram_clock_command':'18','battery_badge':'Cached indicator at RAM 80B70, 0..100 only; invalid shows --; no charging status'}
+ manifest={'name':'Lavender Quest','version':'0.11.0','built_at':datetime.now().astimezone().isoformat(),'kind':'native_display_renderer','payload_sha256':hashlib.sha256(patched).hexdigest(),'payload_crc':patched[-4:][::-1].hex().upper(),'renderer_sha256':hashlib.sha256(code).hexdigest(),'renderer_bytes':len(code),'hook_hex':redirect().hex(),'clock_bridge':f'{bridge:08X}','battery_bridge':f'{battery_bridge:08X}','battery_diagnostic':'Read-only cached ADC/GPIO/threshold snapshot, command 19 hex, 48 bytes','stock_sha256':hashlib.sha256(stock).hexdigest(),'preview_uses_mock_rtc':True,'charge_logic_changed':False,'custom_image_bank_used_by_default':False,'media_optional':True,'ram_clock_command':'18','clock_chip':'Set on sync, read at startup and every 16 s through stock 2000F450/2000F4F4','battery_badge':'Cached indicator at RAM 80B70, 0..100 only; invalid shows --; no charging status'}
  (out/'manifest.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
  print(json.dumps(manifest));return target,manifest
 

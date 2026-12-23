@@ -276,8 +276,8 @@ TR = {
     'Sync time now': 'Saati şimdi eşitle',
     'AM/PM needs Lavender Quest 0.8.0 or newer. On 2.4 GHz, the format is checked after syncing; use wired USB if it cannot be verified.':
         '12 saat biçimi için Lavender Quest 0.8.0 veya üstü gerekir. 2.4 GHz\'de biçim eşitlemeden sonra kontrol edilir; doğrulanamazsa kablolu USB kullanın.',
-    'Time and format stay in RAM. After a full power loss, reopen the app to sync again.':
-        'Saat ve biçim RAM\'de tutulur. Güç tamamen kesilirse yeniden eşitlemek için uygulamayı açın.',
+    'Up to 0.10.0, time and format stay in RAM and are lost when the keyboard sleeps or changes connection. 0.11.0 also saves them in the keyboard\'s clock chip.':
+        "0.10.0 ve öncesinde saat ve biçim yalnızca RAM'de durur; klavye uyuyunca veya bağlantı değişince kaybolur. 0.11.0 bunları klavyenin saat çipine de kaydeder.",
     'Waiting for a verified 0.5.1+ connection.': 'Doğrulanmış bir 0.5.1+ bağlantısı bekleniyor.',
     'Choose an image or animation': 'Bir resim veya animasyon seçin',
     'Images and animations': 'Resimler ve animasyonlar',
@@ -492,8 +492,8 @@ TR = {
         'Sol üstteki logo ve WIN/MAC: klavyenin Windows ya da Mac modu. Fn + A Windows\'a, Fn + S Mac\'e geçirir (0.9.0 ve üstü).',
     'Padlock at the top right: the Windows-key lock, so the Windows key cannot interrupt a game. Fn + Windows key turns it on or off. Gold and closed = locked, green and open = unlocked.':
         'Sağ üstteki asma kilit: Windows tuşu kilidi; oyun oynarken Windows tuşuna yanlışlıkla basınca masaüstüne atılmazsınız. Fn + Windows tuşu ile açılıp kapanır. Altın ve kapalı = kilitli, yeşil ve açık = kilitsiz.',
-    'Big clock and DD/MM date: set from this computer (Screen page > Clock). They keep running when the app is closed, until the keyboard loses power.':
-        'Büyük saat ve GÜN/AY tarihi: bu bilgisayardan ayarlanır (Ekran sayfası > Saat). Uygulama kapalıyken de işlemeye devam eder; klavyenin gücü tamamen kesilene kadar.',
+    'Big clock and DD/MM date: set from this computer (Screen page > Clock). They keep running when the app is closed. Before 0.11.0 they go back to an old time when the keyboard sleeps or changes connection.':
+        "Büyük saat ve GÜN/AY tarihi: bu bilgisayardan ayarlanır (Ekran sayfası > Saat). Uygulama kapalıyken de işler. 0.11.0 öncesinde klavye uyuyunca veya bağlantı değişince eski bir saate döner.",
     'Battery at the bottom: the battery level the keyboard reports.': 'Alttaki pil: klavyenin bildirdiği pil seviyesi.',
     'X68.EXE, CLOCK, DAY-MO, START and READY: decorative pixel-game text. They have no function.':
         'X68.EXE, CLOCK, DAY-MO, START ve READY: piksel oyun havası veren süs yazıları. Bir işlevleri yok.',
@@ -536,6 +536,8 @@ TR = {
     'screen {n} image/GIF': '{n}. ekranın resmi/GIF\'i',
     'Screen {n} is empty on the keyboard; it shows the clock. Upload screens first.': '{n}. ekran klavyede boş, saati gösteriyor. Önce ekranları yükleyin.',
     'Uploading screens': 'Ekranlar yükleniyor',
+    'Experimental. Everything in 0.10.0, and the clock is kept in the keyboard\'s own clock chip, so it should stay right after sleep and after switching between cable, 2.4 GHz and Bluetooth. Emulator-tested in this fork; not yet reviewed by the original author.':
+        "Deneysel. 0.10.0'daki her şey; ayrıca saat klavyenin kendi saat çipinde tutulur. Böylece uykudan sonra ve kablo, 2.4 GHz, Bluetooth arasında geçince doğru kalması beklenir. Bu fork'ta emülatörde test edildi; orijinal geliştirici henüz incelemedi.",
     'Experimental. The same screen as 0.9.2, plus screens 1-4 can each show their own image or GIF (Screen page). Built and emulator-tested in this fork; not yet reviewed by the original author.':
         'Deneysel. 0.9.2 ile aynı ekran; ek olarak 1-4. ekranların her biri kendi resmini veya GIF\'ini gösterebilir (Ekran sayfası). Bu fork\'ta derlendi ve emülatörde test edildi; orijinal geliştirici henüz incelemedi.',
 

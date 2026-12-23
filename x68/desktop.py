@@ -9,7 +9,7 @@ from .protocol import X68Client
 from .settings import SettingsClient, HID_KEYS, MODIFIERS, MEDIA_KEYS, PHYSICAL_KEY_INDICES, compile_macro, macro_text
 from .battery import query_battery, BatteryHistory
 from .battery_health import ASSUMPTION, ChargeTrend, estimate
-from .firmware import MULTI_SCREEN_CRC, MULTI_SCREEN_CRCS, LIVE_CLOCK_CRC, LIVE_CLOCK_CRCS, BATTERY_DIAGNOSTIC_CRC, BATTERY_DIAGNOSTIC_CRCS, CLOCK_FORMAT_CRC, CLOCK_FORMAT_CRCS, DEVICE_STATUS_CRC, STATUS_BADGE_CRC, RETRO_BADGE_CRC
+from .firmware import MULTI_SCREEN_CRC, PERSISTENT_CLOCK_CRC, MULTI_SCREEN_CRCS, LIVE_CLOCK_CRC, LIVE_CLOCK_CRCS, BATTERY_DIAGNOSTIC_CRC, BATTERY_DIAGNOSTIC_CRCS, CLOCK_FORMAT_CRC, CLOCK_FORMAT_CRCS, DEVICE_STATUS_CRC, STATUS_BADGE_CRC, RETRO_BADGE_CRC
 from .media import convert_media, upload_media, upload_screens, set_screen, MAX_FRAMES, SCREENS
 from . import autostart, firmware_source, safety
 from PIL import Image, ImageTk, ImageOps
@@ -27,7 +27,8 @@ PAGES=['Home','Lighting','Keymap','Macros','Screen','Battery','Firmware','Knowle
 BUILDS=list(firmware_source.BUILDS)
 CACHE=WORK/'firmware-cache'
 # What each Lavender Quest build gives you (cumulative; newest first in the list).
-BUILD_NOTES={'lavender-quest-0.10.0':'Experimental. The same screen as 0.9.2, plus screens 1-4 can each show their own image or GIF (Screen page). Built and emulator-tested in this fork; not yet reviewed by the original author.',
+BUILD_NOTES={'lavender-quest-0.11.0':'Experimental. Everything in 0.10.0, and the clock is kept in the keyboard\'s own clock chip, so it should stay right after sleep and after switching between cable, 2.4 GHz and Bluetooth. Emulator-tested in this fork; not yet reviewed by the original author.',
+             'lavender-quest-0.10.0':'Experimental. The same screen as 0.9.2, plus screens 1-4 can each show their own image or GIF (Screen page). Built and emulator-tested in this fork; not yet reviewed by the original author.',
              'lavender-quest-0.9.2':'Newest, recommended. Windows logo (four colours) or Apple logo, a WIN/MAC chip and a padlock that shows the Windows-key lock. Includes everything from the older builds.',
              'lavender-quest-0.9.1':'Windows/Apple logo and padlock badges (cyan Windows logo with a coloured rail). Includes everything from the older builds.',
              'lavender-quest-0.9.0':'Header shows WIN/MAC and L:ON/L:OFF as text. Includes everything from the older builds.',
@@ -36,7 +37,7 @@ BUILD_NOTES={'lavender-quest-0.10.0':'Experimental. The same screen as 0.9.2, pl
              'lavender-quest-0.5.1':'First stable build: purple pixel scene, clock set from the computer, image/GIF player and a battery badge on the screen.'}
 LCD_LEGEND=['Top-left logo and WIN/MAC: the keyboard\'s Windows or Mac mode. Fn + A switches to Windows, Fn + S to Mac (0.9.0 and newer).',
             'Padlock at the top right: the Windows-key lock, so the Windows key cannot interrupt a game. Fn + Windows key turns it on or off. Gold and closed = locked, green and open = unlocked.',
-            'Big clock and DD/MM date: set from this computer (Screen page > Clock). They keep running when the app is closed, until the keyboard loses power.',
+            'Big clock and DD/MM date: set from this computer (Screen page > Clock). They keep running when the app is closed. Before 0.11.0 they go back to an old time when the keyboard sleeps or changes connection.',
             'Battery at the bottom: the battery level the keyboard reports.',
             'X68.EXE, CLOCK, DAY-MO, START and READY: decorative pixel-game text. They have no function.',
             'The bunny blinks and the coin spins: animation only.',
@@ -46,7 +47,7 @@ MACRO_EXAMPLES=[('Copy and paste','CTRL+C\nWAIT 150\nCTRL+V'),('Select all and c
                 ('Screenshot of an area','WIN+SHIFT+S'),('Task Manager','CTRL+SHIFT+ESC'),('Show the desktop','WIN+D'),
                 ('Lock the computer','WIN+L'),('Close the window','ALT+F4'),('Undo three times','CTRL+Z\nWAIT 50\nCTRL+Z\nWAIT 50\nCTRL+Z')]
 # Firmware the installer accepts as the starting point (device-reported CRC -> build name).
-KNOWN_BUILDS={MULTI_SCREEN_CRC:'Lavender Quest 0.10.0','14961BE6':'Original V0113','EF331DCE':'Lavender Quest 0.4.0','4CB077DE':'Lavender Quest 0.4.1','FC2EBCFE':'Lavender Quest 0.4.2','3C866A9B':'Lavender Quest 0.5.0',LIVE_CLOCK_CRC:'Lavender Quest 0.5.1',BATTERY_DIAGNOSTIC_CRC:'Lavender Quest 0.6.0',CLOCK_FORMAT_CRC:'Lavender Quest 0.8.0',DEVICE_STATUS_CRC:'Lavender Quest 0.9.0',STATUS_BADGE_CRC:'Lavender Quest 0.9.1',RETRO_BADGE_CRC:'Lavender Quest 0.9.2'}
+KNOWN_BUILDS={PERSISTENT_CLOCK_CRC:'Lavender Quest 0.11.0',MULTI_SCREEN_CRC:'Lavender Quest 0.10.0','14961BE6':'Original V0113','EF331DCE':'Lavender Quest 0.4.0','4CB077DE':'Lavender Quest 0.4.1','FC2EBCFE':'Lavender Quest 0.4.2','3C866A9B':'Lavender Quest 0.5.0',LIVE_CLOCK_CRC:'Lavender Quest 0.5.1',BATTERY_DIAGNOSTIC_CRC:'Lavender Quest 0.6.0',CLOCK_FORMAT_CRC:'Lavender Quest 0.8.0',DEVICE_STATUS_CRC:'Lavender Quest 0.9.0',STATUS_BADGE_CRC:'Lavender Quest 0.9.1',RETRO_BADGE_CRC:'Lavender Quest 0.9.2'}
 EFFECTS=['Wave','Colour cloud','Vortex','Spectrum','Breathing','Solid','Reactive','Ripple','Trail','Stars','Flowers','Scroll','Wings','Build up','Rain','Scan','Spread','Fast wave','Custom table','Off']
 ROWS=[
  [('Esc','ESC',1),*[(str(n),str(n),1) for n in range(1,10)],('0','0',1),('-','-',1),('=','=',1),('Back','BACKSPACE',2)],
@@ -545,7 +546,7 @@ class Studio:
   f=tk.Frame(clock,bg=PANEL);f.pack(anchor='w',pady=(8,0));self.clock_sync_button=self.button(f,t('Sync time now'),self.sync_clock)
   self.clock_note_label=tk.Label(clock,textvariable=self.clock_note,font=BODY,bg=PANEL,fg=MINT,wraplength=340,justify='left',anchor='w');self.clock_note_label.pack(fill='x',pady=8)
   help_note=tk.Label(clock,text=t('AM/PM needs Lavender Quest 0.8.0 or newer. On 2.4 GHz, the format is checked after syncing; use wired USB if it cannot be verified.'),font=BODY,bg=PANEL,fg=MUTED,wraplength=340,justify='left',anchor='w');help_note.pack(fill='x')
-  ram_note=tk.Label(clock,text=t('Time and format stay in RAM. After a full power loss, reopen the app to sync again.'),font=BODY,bg=PANEL,fg=MUTED,wraplength=340,justify='left',anchor='w');ram_note.pack(fill='x',pady=(10,0))
+  ram_note=tk.Label(clock,text=t('Up to 0.10.0, time and format stay in RAM and are lost when the keyboard sleeps or changes connection. 0.11.0 also saves them in the keyboard\'s clock chip.'),font=BODY,bg=PANEL,fg=MUTED,wraplength=340,justify='left',anchor='w');ram_note.pack(fill='x',pady=(10,0))
   clock.bind('<Configure>',lambda e:[label.configure(wraplength=max(120,e.width-32)) for label in (self.clock_note_label,help_note,ram_note)])
 
  def _screens(self,parent):
@@ -780,7 +781,7 @@ class Studio:
   try:self.knowledge=(ASSETS/'docs/AI-KNOWLEDGE.md').read_text(encoding='utf-8')
   except OSError:self.knowledge=t('Knowledge file missing. Use the complete application folder.')
   text.insert('1.0',self.knowledge);text.configure(state='disabled')
- def knowledge_record(self):return {'application':'VGN X68 Custom Firmware','version':'0.10.1','custom_crc':RETRO_BADGE_CRC,'format':'Markdown','context':self.knowledge,'unknowns':['Battery current and charge control (voltage is an estimate via an inferred 1:2 divider)','Early SUBOR splash storage','Physical macOS validation','Custom-media physical validation pending']}
+ def knowledge_record(self):return {'application':'VGN X68 Custom Firmware','version':'0.11.0','custom_crc':RETRO_BADGE_CRC,'format':'Markdown','context':self.knowledge,'unknowns':['Battery current and charge control (voltage is an estimate via an inferred 1:2 divider)','Early SUBOR splash storage','Physical macOS validation','Custom-media physical validation pending']}
  def copy_knowledge(self):self.root.clipboard_clear();self.root.clipboard_append(self.knowledge);self.status.set(t('AI context copied to clipboard.'))
  def export_knowledge(self):
   path=filedialog.asksaveasfilename(parent=self.root,initialfile='X68-AI-KNOWLEDGE.md',defaultextension='.md',filetypes=[('Markdown','*.md')])
@@ -1098,7 +1099,7 @@ class Studio:
  def save_json(self,data,name):
   path=filedialog.asksaveasfilename(parent=self.root,initialfile=name,defaultextension='.json',filetypes=[('JSON','*.json')])
   if path:Path(path).write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf-8');self.status.set(t('File saved.'))
- def report(self):return {'app':'VGN X68 Custom Firmware 0.10.1','inventory':self.inventory,'version':self.version,'settings':self.settings,'packets':self.settings_client.trace,'battery':self.history.report(),'logs':self.logs}
+ def report(self):return {'app':'VGN X68 Custom Firmware 0.11.0','inventory':self.inventory,'version':self.version,'settings':self.settings,'packets':self.settings_client.trace,'battery':self.history.report(),'logs':self.logs}
  def details(self):
   self.raw.configure(state='normal');self.raw.delete('1.0','end');self.raw.insert('1.0',json.dumps(self.report(),ensure_ascii=False,indent=2));self.raw.configure(state='disabled')
   self.log_text.configure(state='normal');self.log_text.delete('1.0','end');self.log_text.insert('1.0',json.dumps(self.logs,ensure_ascii=False,indent=2));self.log_text.configure(state='disabled')

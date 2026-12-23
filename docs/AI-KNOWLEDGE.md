@@ -356,3 +356,22 @@ physical readings must be recorded separately; do not infer them from emulation.
   Apple and open/closed lock graphics retain their existing design.
 - CRC 5B2F5C6D; firmware SHA256 bb900b313f2a3ec2d695e46dee33e5ba462c2fc9dd6829f9bde6a0864c1bb755.
   Renderer SHA256 4e8c23890ccc3166eb8396dc7e8afb679ecf78b527fa506948eb09236b150775, 4338 bytes.
+
+
+## 0.11.0: clock survives sleep and connection changes (experimental)
+
+- Cause of the clock jumping back on 0.5.0-0.10.0 (static analysis): deep sleep
+  is entered with mode 30 hex (no RAM retention) and a transport change stores
+  the mode and resets the MCU (2000DFF4). Stock startup clears 80B88..894B8 and
+  reloads parameters, including an old clock, from flash. Emulation reproduces it.
+- A second fault in 0.10.0: media screens skipped the clock bookkeeping, so more
+  than 268 s on one lost multiples of the 32-bit timer wrap.
+- The renderer now sets the PCF8563-layout chip after each command 18 and reads
+  it at startup and every 16 s, only through stock 2000F450 / 2000F4F4. Year
+  22/62 hex carries the 24/12-hour choice, not a real year. February 29 can be
+  wrong until the next sync.
+- An absent, never-set, power-lost or stopped chip is ignored (0.10.0 behaviour).
+- tools/verify_clock.py runs the stock I2C code against a bit-level chip model.
+- Hardware, 23 December 2026: installed from 0.10.0 on one keyboard, OTA result 0,
+  reported CRC 218BF95B. The owner reported no problem in first use. Long sleep
+  with the cable unplugged has not been separately measured.

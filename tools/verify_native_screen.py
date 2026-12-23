@@ -37,7 +37,7 @@ def verify(payload,stock,folder):
   emu.reg_write(UC_RISCV_REG_GP,0x80800);emu.reg_write(UC_RISCV_REG_SP,0x9ff00);emu.reg_write(UC_RISCV_REG_RA,0x10000)
   saved={r:0x12340000+i for i,r in enumerate(regs)}
   for r,v in saved.items():emu.reg_write(r,v)
-  rtc=[0,0,seconds,minute,encoded_hour,0x18,0,0x10,0x26]
+  rtc=[0,0,seconds,minute,encoded_hour,0x18,0,0x10,0x62 if case.startswith('12h-') else 0x26]
   calls=[];writes=[]
   def hardware(uc,address,size,user):
    if address==0x6eac:
@@ -49,7 +49,7 @@ def verify(payload,stock,folder):
     uc.reg_write(UC_RISCV_REG_PC,uc.reg_read(UC_RISCV_REG_RA))
    elif address==0x2000f4f4:
     reg=uc.reg_read(UC_RISCV_REG_A0)
-    if reg not in (2,3,4,5,7):raise AssertionError('Unexpected RTC register')
+    if reg not in range(2,9):raise AssertionError('Unexpected RTC register')
     calls.append('rtc-'+str(reg));uc.reg_write(UC_RISCV_REG_A0,rtc[reg]);uc.reg_write(UC_RISCV_REG_PC,uc.reg_read(UC_RISCV_REG_RA))
   def write(uc,access,address,size,value,user):
    allowed=any(lo<=address and address+size<=hi for lo,hi in [(0x819e0,0x891e0),(0x9f000,0x9ff00),(0x80b80,0x80b87),(0x80d8c,0x80d93),(0x80c9a,0x80c9b),(0x80d20,0x80d21),(0x80d82,0x80d83)])
@@ -139,7 +139,9 @@ def verify(payload,stock,folder):
  uc.reg_write(UC_RISCV_REG_SP,0x9ff00);uc.reg_write(UC_RISCV_REG_GP,0x80800)
  read_calls=[]
  def media_hardware(machine,address,size,user):
-  if address==0x6eac:
+  if address==0x2000f4f4:
+   machine.reg_write(UC_RISCV_REG_A0,0);machine.reg_write(UC_RISCV_REG_PC,machine.reg_read(UC_RISCV_REG_RA))
+  elif address==0x6eac:
    machine.mem_write(0x80c9a,b'\0');machine.reg_write(UC_RISCV_REG_PC,machine.reg_read(UC_RISCV_REG_RA))
   elif address==0x11000:
    src=machine.reg_read(UC_RISCV_REG_A0);length=machine.reg_read(UC_RISCV_REG_A1);dest=machine.reg_read(UC_RISCV_REG_A2)
@@ -147,7 +149,7 @@ def verify(payload,stock,folder):
    index=(src-0xa2000)//30720;machine.mem_write(dest,bytes([index+1])*length);read_calls.append(src)
    machine.reg_write(UC_RISCV_REG_PC,machine.reg_read(UC_RISCV_REG_RA))
  def media_writes(machine,access,address,size,value,user):
-  assert any(lo<=address and address+size<=hi for lo,hi in [(0x9f000,0x9ff00),(0x80c9a,0x80c9b),(0x80d20,0x80d21),(0x80d49,0x80d4a),(0x80d82,0x80d83)]),f'Media wrote {address:08X}'
+  assert any(lo<=address and address+size<=hi for lo,hi in [(0x9f000,0x9ff00),(0x80b80,0x80b87),(0x80d8c,0x80d93),(0x80c9a,0x80c9b),(0x80d20,0x80d21),(0x80d49,0x80d4a),(0x80d82,0x80d83)]),f'Media wrote {address:08X}'
  uc.hook_add(UC_HOOK_CODE,media_hardware);uc.hook_add(UC_HOOK_MEM_WRITE,media_writes)
  for ticks,index in [(0,0),(2000000,1)]:
   uc.mem_write(0x80140200,ticks.to_bytes(4,'little'));uc.reg_write(UC_RISCV_REG_RA,0x10000);uc.emu_start(0x7110,0x10000,count=100000)
